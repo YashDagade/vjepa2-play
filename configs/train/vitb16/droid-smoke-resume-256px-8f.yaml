@@ -1,0 +1,92 @@
+app: vjepa_droid
+nodes: 1
+tasks_per_node: 1
+cpus_per_task: 4
+mem_per_gpu: 40G
+folder: /workspace/vjepa2/runs/droid_smoke_vitb16
+data:
+  batch_size: 1
+  camera_views:
+    - left_mp4_path
+  crop_size: 256
+  datasets:
+    - /workspace/vjepa2/.synthetic_droid/manifests/droid_train_paths.csv
+  dataset_fpcs: [8]
+  fps: 4
+  num_workers: 0
+  patch_size: 16
+  pin_mem: false
+  persistent_workers: false
+  stereo_view: false
+  tubelet_size: 2
+  video_reader_threads: 1
+data_aug:
+  auto_augment: false
+  horizontal_flip: false
+  motion_shift: false
+  random_resize_aspect_ratio: [1.0, 1.0]
+  random_resize_scale: [1.0, 1.0]
+  reprob: 0.0
+loss:
+  auto_steps: 2
+  loss_exp: 1.0
+  normalize_reps: true
+meta:
+  dtype: bfloat16
+  resume_checkpoint: latest.pt
+  load_predictor: false
+  pretrain_checkpoint: null
+  context_encoder_key: target_encoder
+  target_encoder_key: target_encoder
+  save_every_freq: -1
+  seed: 239
+  use_sdpa: true
+  max_runtime_hours: 0.03
+  checkpoint_interval_minutes: 1
+model:
+  model_name: vit_base
+  pred_depth: 4
+  pred_embed_dim: 384
+  pred_is_frame_causal: true
+  pred_num_heads: 12
+  uniform_power: true
+  use_activation_checkpointing: false
+  use_extrinsics: false
+  use_rope: true
+  compile_model: false
+optimization:
+  anneal: 1
+  epochs: 2
+  final_lr: 0.0
+  final_weight_decay: 0.04
+  ipe: 2
+  lr: 0.0001
+  start_lr: 0.00005
+  warmup: 0
+  weight_decay: 0.04
+qualitative:
+  enabled: true
+  manifest_path: /workspace/vjepa2/.synthetic_droid/manifests/droid_qual_paths.csv
+  interval_minutes: 1
+  num_trajectories: 2
+  output_dir: /workspace/vjepa2/runs/droid_smoke_vitb16/qualitative
+  mpc:
+    rollout: 2
+    samples: 32
+    topk: 4
+    cem_steps: 3
+    momentum_mean: 0.15
+    momentum_std: 0.15
+    maxnorm: 0.05
+wandb:
+  enabled: true
+  project: vjepa2-ac-play
+  entity: yash21-dagade-duke-university
+  job_type: smoke-resume
+  log_interval_steps: 1
+  media_interval_minutes: 240
+  tags:
+    - smoke
+    - synthetic-droid
+    - resume
+    - vjepa2-ac

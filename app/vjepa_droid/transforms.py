@@ -36,6 +36,13 @@ def make_transforms(
     return _frames_augmentation
 
 
+def make_eval_transforms(
+    crop_size=224,
+    normalize=((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+):
+    return VideoEvalTransform(crop_size=crop_size, normalize=normalize)
+
+
 class VideoTransform(object):
 
     def __init__(
@@ -118,6 +125,46 @@ class VideoTransform(object):
         return buffer
 
 
+class VideoEvalTransform(object):
+
+    def __init__(
+        self,
+        crop_size=224,
+        normalize=((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+    ):
+        self.crop_size = crop_size
+        self.mean = torch.tensor(normalize[0], dtype=torch.float32) * 255.0
+        self.std = torch.tensor(normalize[1], dtype=torch.float32) * 255.0
+
+    def __call__(self, buffer):
+        if torch.is_tensor(buffer):
+            tensor = buffer.to(torch.float32)
+        else:
+            tensor = torch.tensor(buffer, dtype=torch.float32)
+
+        if tensor.dim() != 4:
+            raise ValueError(f"Expected buffer with shape [T, H, W, C], got: {tuple(tensor.shape)}")
+
+        tensor = tensor.permute(0, 3, 1, 2)  # T H W C -> T C H W
+        _, _, height, width = tensor.shape
+        scale = float(self.crop_size) / float(min(height, width))
+        new_height = max(int(round(height * scale)), self.crop_size)
+        new_width = max(int(round(width * scale)), self.crop_size)
+        if new_height != height or new_width != width:
+            tensor = torch.nn.functional.interpolate(
+                tensor,
+                size=(new_height, new_width),
+                mode="bilinear",
+                align_corners=False,
+            )
+
+        y0 = max((new_height - self.crop_size) // 2, 0)
+        x0 = max((new_width - self.crop_size) // 2, 0)
+        tensor = tensor[:, :, y0 : y0 + self.crop_size, x0 : x0 + self.crop_size]
+        tensor = tensor.permute(1, 0, 2, 3)  # T C H W -> C T H W
+        return _tensor_normalize_inplace(tensor, self.mean, self.std)
+
+
 def tensor_normalize(tensor, mean, std):
     """
     Normalize a given tensor by subtracting the mean and dividing the std.
@@ -150,7 +197,7 @@ def _tensor_normalize_inplace(tensor, mean, std):
         tensor = tensor.float()
 
     C, T, H, W = tensor.shape
-    tensor = tensor.view(C, -1).permute(1, 0)  # Make C the last dimension
+    tensor = tensor.reshape(C, -1).permute(1, 0)  # Make C the last dimension
     tensor.sub_(mean).div_(std)
-    tensor = tensor.permute(1, 0).view(C, T, H, W)  # Put C back in front
+    tensor = tensor.permute(1, 0).reshape(C, T, H, W)  # Put C back in front
     return tensor

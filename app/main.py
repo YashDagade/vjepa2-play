@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from app.scaffold import main as app_main
+from src.utils.config import expand_env_vars
 from src.utils.distributed import init_distributed
 
 parser = argparse.ArgumentParser()
@@ -52,7 +53,7 @@ def process_main(rank, fname, world_size, devices):
     # Load config
     params = None
     with open(fname, "r") as y_file:
-        params = yaml.load(y_file, Loader=yaml.FullLoader)
+        params = expand_env_vars(yaml.load(y_file, Loader=yaml.FullLoader))
         logger.info("loaded params...")
 
     # Log config

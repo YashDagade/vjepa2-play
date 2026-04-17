@@ -15,6 +15,7 @@ import submitit
 import yaml
 
 from app.scaffold import main as app_main
+from src.utils.config import expand_env_vars
 from src.utils.logging import get_logger, git_information
 
 logger = get_logger(force=True)
@@ -221,7 +222,7 @@ def launch():
     # -- to run in a slurm job array
     if args.batch_launch:
         with open(args.fname, "r") as y_file:
-            config_fnames = yaml.load(y_file, Loader=yaml.FullLoader)
+            config_fnames = expand_env_vars(yaml.load(y_file, Loader=yaml.FullLoader))
     # ---------------------------------------------------------------------- #
 
     # ---------------------------------------------------------------------- #
@@ -231,7 +232,7 @@ def launch():
     configs = []
     for f in config_fnames:
         with open(f, "r") as y_file:
-            _params = yaml.load(y_file, Loader=yaml.FullLoader)
+            _params = expand_env_vars(yaml.load(y_file, Loader=yaml.FullLoader))
             if args.use_fname_as_folder:
                 assert not args.folder, "Don't specify --folder if adding fname to folder"
                 _params["folder"] = str(Path(_params["folder"]) / f.split("/")[-1].split(".yaml")[0])

@@ -47,14 +47,18 @@ class CSVLogger(object):
         self.types = []
         mode = kwargs.get("mode", "+a")
         self.delim = kwargs.get("delim", ",")
-        # -- print headers
-        with open(self.fname, mode) as f:
-            for i, v in enumerate(argv, 1):
+        should_write_header = (not os.path.exists(self.fname)) or (os.path.getsize(self.fname) == 0)
+        if should_write_header:
+            with open(self.fname, mode) as f:
+                for i, v in enumerate(argv, 1):
+                    self.types.append(v[0])
+                    if i < len(argv):
+                        print(v[1], end=self.delim, file=f)
+                    else:
+                        print(v[1], end="\n", file=f)
+        else:
+            for v in argv:
                 self.types.append(v[0])
-                if i < len(argv):
-                    print(v[1], end=self.delim, file=f)
-                else:
-                    print(v[1], end="\n", file=f)
 
     def log(self, *argv):
         with open(self.fname, "+a") as f:

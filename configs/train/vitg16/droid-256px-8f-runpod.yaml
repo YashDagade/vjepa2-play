@@ -1,0 +1,101 @@
+app: vjepa_droid
+nodes: 1
+tasks_per_node: 1
+cpus_per_task: 12
+mem_per_gpu: 80G
+folder: ${RUN_DIR}/droid/runpod_vitg16_256px_8f
+data:
+  batch_size: 6
+  camera_views:
+  - left_mp4_path
+  crop_size: 256
+  datasets:
+    - ${DROID_ROOT}/manifests/droid_train_paths.csv
+  dataset_fpcs:
+  - 8
+  fps: 4
+  num_workers: 6
+  prefetch_factor: 4
+  patch_size: 16
+  pin_mem: true
+  persistent_workers: true
+  stereo_view: false
+  tubelet_size: 2
+  video_reader_threads: 4
+data_aug:
+  auto_augment: false
+  horizontal_flip: false
+  motion_shift: false
+  random_resize_aspect_ratio:
+  - 0.75
+  - 1.35
+  random_resize_scale:
+  - 1.777
+  - 1.777
+  reprob: 0.0
+loss:
+  auto_steps: 2
+  loss_exp: 1.0
+  normalize_reps: true
+  reg_coeff: 0.0
+meta:
+  dtype: bfloat16
+  eval_freq: 100
+  resume_checkpoint: null
+  load_predictor: false
+  pretrain_checkpoint: ${VJEPA2_CKPT_DIR}/vitg.pt
+  context_encoder_key: target_encoder
+  target_encoder_key: target_encoder
+  save_every_freq: -1
+  seed: 239
+  use_sdpa: true
+  max_runtime_hours: 9
+  checkpoint_interval_minutes: 30
+  checkpoint_keep_last: 3
+  min_free_disk_gb: 60
+model:
+  model_name: vit_giant_xformers
+  pred_depth: 24
+  pred_embed_dim: 1024
+  pred_is_frame_causal: true
+  pred_num_heads: 16
+  uniform_power: true
+  use_activation_checkpointing: true
+  use_extrinsics: false
+  use_rope: true
+  compile_model: true
+optimization:
+  anneal: 15
+  epochs: 315
+  final_lr: 0.0
+  final_weight_decay: 0.04
+  ipe: 300
+  lr: 0.000425
+  start_lr: 0.000075
+  warmup: 15
+  weight_decay: 0.04
+qualitative:
+  enabled: true
+  manifest_path: ${DROID_ROOT}/manifests/droid_qual_paths.csv
+  interval_minutes: 30
+  num_trajectories: 8
+  output_dir: ${RUN_DIR}/droid/runpod_vitg16_256px_8f/qualitative
+  mpc:
+    rollout: 2
+    samples: 200
+    topk: 10
+    cem_steps: 8
+    momentum_mean: 0.15
+    momentum_std: 0.15
+    maxnorm: 0.05
+wandb:
+  enabled: true
+  project: vjepa2-ac-play
+  entity: yash21-dagade-duke-university
+  job_type: droid-posttrain
+  log_interval_steps: 10
+  media_interval_minutes: 240
+  tags:
+  - runpod
+  - h100
+  - vjepa2-ac
